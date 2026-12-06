@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teredi API Test Client</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--line:#283653;--text:#e9efff;--muted:#9aabc9;--blue:#3985ff;--green:#32c48d;--red:#ff647c;--amber:#f4bd55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 26px;border-bottom:1px solid var(--line);background:#0e1628;position:sticky;top:0;z-index:5}
+h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:var(--muted)}
+main{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px;padding:18px;max-width:1600px;margin:auto}
+aside,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+aside{padding:14px;height:calc(100vh - 125px);position:sticky;top:112px;overflow:auto}
+.panel{padding:18px;margin-bottom:16px}.section-title{font-size:16px;font-weight:700;margin:0 0 12px}
+input,textarea,select{width:100%;background:#0b1324;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;font:inherit;outline:none}
+textarea{min-height:180px;direction:ltr;text-align:left;font:13px/1.55 ui-monospace,monospace;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:white;font:inherit;cursor:pointer;font-weight:650}
+button:disabled{opacity:.5;cursor:wait}.secondary{background:var(--panel2);border:1px solid var(--line)}.danger{background:#8c3045}.success{color:var(--green)}.error{color:var(--red)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row button{flex:0 0 auto}
+.navgroup{margin:14px 0}.navgroup h3{font-size:12px;color:var(--muted);margin:0 0 6px}
+.endpoint{display:flex;width:100%;gap:8px;align-items:center;text-align:right;background:transparent;color:var(--text);border:1px solid transparent;padding:7px 8px;font-size:12px;font-weight:500}
+.endpoint:hover,.endpoint.active{background:var(--panel2);border-color:var(--line)}
+.method{direction:ltr;font:700 10px ui-monospace,monospace;min-width:42px;text-align:center;border-radius:5px;padding:2px 4px;background:#24334e;color:#a8c8ff}
+.method.POST{color:#ffd27b;background:#46371d}.endpoint small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.pill{display:inline-block;border-radius:20px;padding:2px 8px;font-size:11px;background:#20314d;color:#aac7ff}.pill.write{background:#49381c;color:#ffd27b}.pill.danger{background:#4b2431;color:#ff9dad}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:var(--muted)}.url{direction:ltr;text-align:left;font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow:auto;background:#080e1a;border:1px solid var(--line);padding:14px;border-radius:9px;max-height:560px;font:12px/1.6 ui-monospace,monospace}
+#notice{padding:10px;border-radius:8px;background:#332b18;color:#ffda8b;margin-top:12px}
+#resultMeta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:8px}
+.hidden{display:none!important}.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+@media(max-width:850px){main{grid-template-columns:1fr}aside{height:auto;position:static;max-height:330px}.grid2{grid-template-columns:1fr}header{position:static}}
+</style></head>
+<body>
+<header><h1>Teredi · API Test Client</h1><p>کلاینت مستقل تست API نسخه فعلی · توکن فقط تا زمان بازبودن همین صفحه در حافظه نگهداری می‌شود.</p></header>
+<main>
+<aside><input id="filter" placeholder="جست‌وجوی endpoint..."><div id="nav"></div></aside>
+<div>
+<section class="panel">
+<div class="section-title">اتصال و احراز هویت</div>
+<label>آدرس پایه API</label><input id="base" class="url" value="https://core.teredi.site/api/v1">
+<div class="grid2"><div><label>شماره تلفن (E.164)</label><input id="phone" placeholder="+98..." dir="ltr"></div><div><label>کد یک‌بارمصرف</label><input id="otp" placeholder="کد دریافتی" dir="ltr" autocomplete="one-time-code"></div></div>
+<div class="row" style="margin-top:10px"><button id="requestOtp" class="secondary">۱. درخواست کد</button><button id="verifyOtp">۲. تأیید کد و ورود</button><button id="refresh" class="secondary">تمدید نشست</button></div>
+<label>وضعیت نشست</label><div id="authState" class="muted">وارد نشده‌اید</div>
+<div id="notice">این ابزار مستقیماً روی API اصلی کار می‌کند. درخواست‌های تغییردهنده، داده واقعی حساب را تغییر می‌دهند. برای آزمایش از داده‌های کنترل‌شده استفاده کنید.</div>
+</section>
+<section class="panel" id="autoPanel"><div class="section-title">تست خودکار امن</div><p class="muted">با یک کلیک، تمام endpointهای GET ثبت‌شده در بک‌اند به‌ترتیب بررسی می‌شوند. هیچ پیام، فایل، تنظیمات یا داده‌ای ایجاد/حذف/ویرایش نمی‌شود.</p><div class="row"><button id="runSafeSuite">شروع تست خودکار خواندنی</button><button id="stopSafeSuite" class="secondary" disabled>توقف</button></div><div id="suiteProgress" class="muted" style="margin-top:10px">برای شروع، وارد حساب شوید.</div><div id="suiteSummary" style="margin-top:10px"></div><div id="suiteResults"></div></section>
+<section class="panel">
+<div class="section-title">درخواست انتخاب‌شده</div>
+<div class="row"><div><span id="method" class="pill">GET</span> <span id="safety" class="pill">فقط خواندنی</span></div><div class="url" id="path"></div></div>
+<div id="description" class="muted" style="margin-top:8px"></div>
+<label>پارامترهای Query به‌شکل JSON</label><textarea id="query" style="min-height:75px">{}</textarea>
+<label>بدنه درخواست JSON</label><textarea id="body">{}</textarea><div id="uploadBox" class="hidden"><label>انتخاب فایل (نام فیلد در API: file یا avatar)</label><input id="uploadFile" type="file"><label>مدت صدا (اختیاری، میلی‌ثانیه)</label><input id="duration" placeholder="مثلاً 1200" dir="ltr"></div>
+<div class="check" style="margin:12px 0"><input type="checkbox" id="confirm"><label for="confirm" style="margin:0">درخواست تغییردهنده/حساس را آگاهانه تأیید می‌کنم.</label></div>
+<div class="row"><button id="send">ارسال درخواست</button><button id="clear" class="secondary">پاک‌کردن پاسخ</button></div>
+<div class="muted" style="margin-top:8px">برای endpointهای GET بدنه ارسال نمی‌شود. فایل‌ها/تصاویر از فرم اختصاصی multipart استفاده می‌کنند؛ فعلاً درخواست‌های JSON و GET در این نسخه فعال‌اند.</div>
+</section>
+<section class="panel">
+<div class="section-title">پاسخ سرور</div><div id="resultMeta"></div><pre id="result">هنوز درخواستی ارسال نشده است.</pre>
+</section>
+</div></main>
+<script>
+const groups=[
+["سلامت و احراز هویت",[
+["GET","/health","بررسی سلامت سرویس","read"],
+["POST","/auth/otp/request","درخواست کد ورود","write",'{"phone":"+989xxxxxxxxx"}'],
+["POST","/auth/otp/verify","تأیید کد و ایجاد نشست","write",'{"phone":"+989xxxxxxxxx","code":"123456","platform":"android","device_name":"Teredi API Test"}'],
+["POST","/auth/refresh","تمدید نشست با refresh token","write",'{"refresh_token":"..."}'],
+["POST","/auth/logout","خروج از نشست فعلی","danger","{}"]]],
+["پروفایل و دستگاه",[
+["GET","/profile","دریافت پروفایل","read"],
+["POST","/profile/update","ویرایش پروفایل","write",'{"display_name":"Test User","bio":"API test"}'],
+["POST","/profile/avatar","آپلود تصویر پروفایل (multipart)","write"],
+["POST","/devices/push-token","ثبت توکن اعلان دستگاه","write",'{"fcm_token":"...","platform":"android"}'],
+["GET","/media","دریافت رسانه با id در Query","read",null,'{"id":"media_id"}'],
+["POST","/media/upload","آپلود رسانه (multipart)","write"]]],
+["حساب، نشست و حریم خصوصی",[
+["GET","/account/sessions","فهرست نشست‌ها","read"],
+["POST","/account/sessions/revoke","ابطال یک نشست","danger",'{"session_id":"32-char-id"}'],
+["POST","/account/sessions/revoke-others","ابطال سایر نشست‌ها","danger","{}"],
+["GET","/account/export","خروجی اطلاعات حساب","read"],
+["GET","/account/storage","مصرف فضای ذخیره‌سازی","read"],
+["GET","/account/privacy","تنظیمات حریم خصوصی","read"],
+["POST","/account/privacy","ویرایش حریم خصوصی","write",'{"last_seen_visibility":"everyone","online_visibility":"everyone","read_receipts_enabled":true}'],
+["GET","/presence","وضعیت حضور","read"],
+["POST","/presence","به‌روزرسانی وضعیت حضور","write",'{"visibility":"everyone"}'],
+["GET","/typing","وضعیت تایپ","read",null,'{"chat_id":"..."}'],
+["POST","/typing","ثبت وضعیت تایپ","write",'{"chat_id":"...","is_typing":true}'],
+["POST","/account/delete","حذف حساب (غیرفعال در کلاینت)","disabled"]]],
+["گفتگوها و مخاطبین",[
+["GET","/chats","فهرست گفتگوها","read"],
+["POST","/chats/direct","ایجاد گفتگوی مستقیم","write",'{"user_id":"..."}'],
+["GET","/chats/saved","گفتگوی پیام‌های ذخیره‌شده","read"],
+["POST","/chats/settings","تنظیمات گفتگو","write",'{"chat_id":"...","pinned":true}'],
+["GET","/contacts","فهرست مخاطبین","read"],
+["GET","/contacts/search","جست‌وجوی مخاطبین","read",null,'{"q":"username"}'],
+["POST","/contacts/add","افزودن مخاطب","write",'{"user_id":"..."}'],
+["POST","/contacts/remove","حذف مخاطب","write",'{"user_id":"..."}'],
+["POST","/contacts/block","مسدود/رفع مسدودی کاربر","write",'{"user_id":"...","blocked":true}'],
+["POST","/reports","ثبت گزارش تخلف","write",'{"target_type":"user","target_id":"...","reason":"spam","details":"API test"}'],
+["GET","/drafts","دریافت پیش‌نویس","read",null,'{"chat_id":"..."}'],
+["POST","/drafts","ذخیره پیش‌نویس","write",'{"chat_id":"...","text":"Draft test"}'],
+["POST","/drafts/delete","حذف پیش‌نویس","write",'{"chat_id":"..."}'],
+["POST","/polls","ایجاد نظرسنجی","write",'{"chat_id":"...","question":"Test poll","options":["A","B"]}'],
+["GET","/polls","دریافت نظرسنجی","read",null,'{"poll_id":"..."}'],
+["POST","/polls/vote","ثبت رأی نظرسنجی","write",'{"poll_id":"...","option_id":"..."}']]],
+["پیام‌ها",[
+["GET","/messages","تاریخچه پیام‌ها","read",null,'{"chat_id":"...","limit":50}'],
+["POST","/messages/send","ارسال پیام","write",'{"chat_id":"...","body":"Teredi API test","client_message_id":"unique-id"}'],
+["POST","/messages/edit","ویرایش پیام","write",'{"message_id":"...","body":"Edited test"}'],
+["POST","/messages/delete","حذف پیام","danger",'{"message_id":"..."}'],
+["POST","/messages/delivered","ثبت تحویل پیام","write",'{"chat_id":"...","message_id":"..."}'],
+["POST","/messages/read","ثبت خوانده‌شدن پیام","write",'{"chat_id":"...","message_id":"..."}'],
+["GET","/messages/reactions","دریافت واکنش‌ها","read",null,'{"message_id":"..."}'],
+["POST","/messages/reactions","افزودن/حذف واکنش","write",'{"message_id":"...","reaction":"👍"}'],
+["GET","/messages/pins","فهرست پیام‌های سنجاق‌شده","read",null,'{"chat_id":"..."}'],
+["POST","/messages/pins","سنجاق/برداشتن سنجاق","write",'{"chat_id":"...","message_id":"...","pinned":true}'],
+["GET","/messages/search","جست‌وجوی پیام‌ها","read",null,'{"q":"text","chat_id":"..."}'],
+["POST","/messages/forward","انتقال پیام","write",'{"message_id":"...","target_chat_id":"..."}'],
+["GET","/sync","دریافت رویدادهای همگام‌سازی","read",null,'{"cursor":"..."}']]],
+["گروه‌ها و دعوت‌نامه‌ها",[
+["POST","/groups","ایجاد گروه","write",'{"title":"Teredi API Test"}'],
+["GET","/groups","جزئیات گروه","read",null,'{"chat_id":"..."}'],
+["GET","/groups/members","اعضای گروه","read",null,'{"chat_id":"..."}'],
+["POST","/groups/permissions","تغییر مجوزها","write",'{"chat_id":"..."}'],
+["POST","/groups/update","ویرایش گروه","write",'{"chat_id":"...","title":"Updated test"}'],
+["POST","/groups/members/add","افزودن عضو","write",'{"chat_id":"...","user_ids":["..."]}'],
+["POST","/groups/members/remove","حذف عضو","danger",'{"chat_id":"...","user_id":"..."}'],
+["POST","/groups/members/role","تغییر نقش عضو","write",'{"chat_id":"...","user_id":"...","role":"admin"}'],
+["POST","/groups/leave","خروج از گروه","danger",'{"chat_id":"..."}'],
+["POST","/groups/transfer-ownership","انتقال مالکیت گروه","danger",'{"chat_id":"...","user_id":"..."}'],
+["POST","/groups/invites","ایجاد دعوت‌نامه گروه","write",'{"chat_id":"..."}'],
+["POST","/groups/invites/revoke","لغو دعوت‌نامه گروه","write",'{"invite_id":"..."}'],
+["POST","/groups/join","عضویت با دعوت‌نامه","write",'{"invite_code":"..."}']]],
+["کانال‌ها",[
+["GET","/channels/search","جست‌وجوی کانال عمومی","read",null,'{"q":"..."}'],
+["POST","/channels","ایجاد کانال","write",'{"title":"Teredi API Test","visibility":"private"}'],
+["GET","/channels","جزئیات کانال","read",null,'{"chat_id":"..."}'],
+["POST","/channels/update","ویرایش کانال","write",'{"chat_id":"...","title":"Updated test"}'],
+["POST","/channels/join","عضویت در کانال","write",'{"chat_id":"..."}'],
+["POST","/channels/leave","خروج از کانال","danger",'{"chat_id":"..."}'],
+["GET","/channels/members","اعضای کانال","read",null,'{"chat_id":"..."}'],
+["POST","/channels/admins","مدیریت ادمین کانال","write",'{"chat_id":"...","user_id":"...","is_admin":true}'],
+["POST","/channels/members/ban","مسدودسازی عضو کانال","danger",'{"chat_id":"...","user_id":"...","banned":true}'],
+["POST","/channels/transfer-ownership","انتقال مالکیت کانال","danger",'{"chat_id":"...","user_id":"..."}'],
+["POST","/channels/invites","ایجاد دعوت‌نامه کانال","write",'{"chat_id":"..."}'],
+["POST","/channels/invites/revoke","لغو دعوت‌نامه کانال","write",'{"invite_id":"..."}'],
+["POST","/channels/invites/join","عضویت با دعوت‌نامه کانال","write",'{"invite_code":"..."}'],
+["GET","/channels/posts","فهرست پست‌های کانال","read",null,'{"chat_id":"..."}'],
+["POST","/channels/posts","انتشار پست کانال","write",'{"chat_id":"...","body":"API test post"}'],
+["POST","/channels/posts/views","ثبت بازدید پست","write",'{"post_id":"..."}']]],
+["مدیریت",[
+["GET","/admin/session","اطلاعات نشست مدیر","read"],
+["GET","/admin/overview","آمار داشبورد مدیریت","read"],
+["GET","/admin/users","فهرست کاربران","read",null,'{"q":"","status":"all","limit":50,"offset":0}'],
+["POST","/admin/users/ban","مسدود/رفع مسدودی کاربر","danger",'{"user_id":"...","banned":true,"reason":"test","duration_hours":1}'],
+["POST","/admin/users/verified","تغییر نشان تأیید کاربر","danger",'{"user_id":"...","verified":true}'],
+["GET","/admin/groups","فهرست گروه‌ها","read"],
+["POST","/admin/groups/verified","تغییر تأیید گروه","danger",'{"chat_id":"...","verified":true}'],
+["GET","/admin/channels","فهرست کانال‌ها","read"],
+["POST","/admin/channels/verified","تغییر تأیید کانال","danger",'{"chat_id":"...","verified":true}'],
+["GET","/admin/audit","گزارش رویدادهای مدیریتی","read"],
+["GET","/admin/reports","فهرست گزارش‌ها","read"],
+["POST","/admin/reports/review","بررسی گزارش","danger",'{"report_id":"...","status":"reviewed"}'],
+["GET","/admin/roles","فهرست نقش‌های مدیران","read"],
+["POST","/admin/roles","تغییر نقش مدیر","danger",'{"user_id":"...","role":"moderator"}']]]
+];
+const all=groups.flatMap((g,gi)=>g[1].map((e,ei)=>({...e,group:g[0],key:gi+"-"+ei})));
+let selected=all[0], accessToken="", refreshToken="";
+const $=id=>document.getElementById(id);
+function renderNav(){
+ const q=$("filter").value.trim().toLowerCase();$("nav").innerHTML="";
+ groups.forEach((g,gi)=>{const items=all.filter(x=>x.group===g[0]&&(!q||(x[2]+" "+x[1]).toLowerCase().includes(q)));if(!items.length)return;
+ const wrap=document.createElement("div");wrap.className="navgroup";const h=document.createElement("h3");h.textContent=g[0]+" · "+items.length;wrap.append(h);
+ items.forEach(e=>{const b=document.createElement("button");b.className="endpoint"+(selected.key===e.key?" active":"");const m=document.createElement("span");m.className="method "+e[0];m.textContent=e[0];const t=document.createElement("span");t.textContent=e[2];const p=document.createElement("small");p.textContent=e[1];b.append(m,t,p);b.onclick=()=>choose(e);wrap.append(b)});$("nav").append(wrap)});
+}
+function choose(e){selected=e;$("uploadBox").classList.toggle("hidden",!["/media/upload","/profile/avatar"].includes(e[1]));$("method").textContent=e[0];$("path").textContent=e[1];$("description").textContent=e[2];$("safety").textContent=e[3]==="read"?"فقط خواندنی":e[3]==="danger"?"حساس / مخرب":e[3]==="disabled"?"غیرفعال":"تغییردهنده";$("safety").className="pill "+(e[3]==="read"?"":e[3]==="danger"||e[3]==="disabled"?"danger":"write");$("query").value=e[5]||"{}";$("body").value=e[4]||"{}";$("confirm").checked=false;$("send").disabled=e[3]==="disabled";$("send").textContent=e[3]==="disabled"?"غیرفعال":"ارسال درخواست";renderNav()}
+function setAuth(){ $("authState").textContent=accessToken?"نشست فعال · Access Token در حافظه صفحه":"وارد نشده‌اید"; }
+function show(data,status,ms,headers){$("resultMeta").innerHTML="";[["HTTP",status],["زمان",ms+" ms"],["Request ID",headers.get("X-Request-Id")||"—"]].forEach(([k,v])=>{const s=document.createElement("span");s.textContent=k+": "+v;$("resultMeta").append(s)});$("result").textContent=typeof data==="string"?data:JSON.stringify(data,null,2)}
+async function call(method,path,body,query={},auth=true,formData=null){
+ const base=$("base").value.trim().replace(/\/+$/,"");const url=new URL(base+path);Object.entries(query||{}).forEach(([k,v])=>{if(v!==null&&v!==undefined&&v!=="")url.searchParams.set(k,String(v))});
+ const headers={"Accept":"application/json"};if(auth&&accessToken)headers.Authorization="Bearer "+accessToken;
+ const opts={method,headers};if(formData){opts.body=formData}else if(method!=="GET"&&body!==undefined){headers["Content-Type"]="application/json";opts.body=JSON.stringify(body)}
+ const start=performance.now();const res=await fetch(url,{...opts,cache:"no-store"});const ms=Math.round(performance.now()-start);const raw=await res.text();let data;try{data=JSON.parse(raw)}catch{data=raw}
+ show(data,res.status,ms,res.headers);return {res,data};
+}
+$("requestOtp").onclick=async()=>{try{const p=$("phone").value.trim();if(!p)throw Error("شماره تلفن را وارد کنید.");const r=await call("POST","/auth/otp/request",{phone:p},{},false);if(r.res.ok)$("authState").textContent="کد درخواست شد؛ کد را فقط همین‌جا وارد کنید."}catch(e){$("result").textContent=e.message}};
+$("verifyOtp").onclick=async()=>{try{const phone=$("phone").value.trim(),code=$("otp").value.trim();if(!phone||!code)throw Error("شماره و کد را وارد کنید.");const r=await call("POST","/auth/otp/verify",{phone,code,platform:"web",device_name:"Teredi API Test Client"},{},false);if(r.res.ok&&r.data?.data){accessToken=r.data.data.access_token||"";refreshToken=r.data.data.refresh_token||"";setAuth()}}catch(e){$("result").textContent=e.message}};
+$("refresh").onclick=async()=>{try{if(!refreshToken)throw Error("Refresh token در این نشست موجود نیست.");const r=await call("POST","/auth/refresh",{refresh_token:refreshToken},{},false);if(r.res.ok&&r.data?.data){accessToken=r.data.data.access_token||"";refreshToken=r.data.data.refresh_token||"";setAuth()}}catch(e){$("result").textContent=e.message}};
+$("send").onclick=async()=>{try{if(selected[3]==="disabled")return;if(selected[3]!=="read"&&!$("confirm").checked)throw Error("برای درخواست تغییردهنده، تیک تأیید را فعال کنید.");const q=JSON.parse($("query").value||"{}");if(["/media/upload","/profile/avatar"].includes(selected[1])){const f=$("uploadFile").files[0];if(!f)throw Error("ابتدا فایل را انتخاب کنید.");const fd=new FormData();fd.append(selected[1]==="/profile/avatar"?"avatar":"file",f);if($("duration").value)fd.append("duration_ms",$("duration").value);await call("POST",selected[1],undefined,q,true,fd)}else{const b=selected[0]==="GET"?undefined:JSON.parse($("body").value||"{}");await call(selected[0],selected[1],b,q,true)}}catch(e){$("result").textContent="خطا: "+e.message}};
+
+let stopSuite=false;
+const safeGetRoutes=["/health","/profile","/media","/account/sessions","/account/export","/account/storage","/account/privacy","/presence","/typing","/chats","/chats/saved","/drafts","/polls","/contacts","/contacts/search","/groups","/groups/members","/channels/search","/channels","/channels/members","/channels/posts","/messages","/messages/reactions","/messages/pins","/messages/search","/admin/session","/admin/overview","/admin/users","/admin/groups","/admin/channels","/admin/audit","/admin/reports","/admin/roles","/sync"];
+$("runSafeSuite").onclick=async()=>{
+ if(!accessToken){alert("ابتدا با OTP وارد شوید.");return}
+ stopSuite=false;$("runSafeSuite").disabled=true;$("stopSafeSuite").disabled=false;
+ $("suiteResults").innerHTML="";$("suiteSummary").textContent="در حال شروع…";
+ const results=[];
+ for(let i=0;i<safeGetRoutes.length;i++){
+  if(stopSuite)break;
+  const path=safeGetRoutes[i];$("suiteProgress").textContent="در حال بررسی "+(i+1)+" از "+safeGetRoutes.length+": "+path;
+  try{
+   let r=await call("GET",path,undefined,{},true);
+   if(r.res.status===401&&refreshToken){
+    const rr=await call("POST","/auth/refresh",{refresh_token:refreshToken},{},false);
+    if(rr.res.ok&&rr.data&&rr.data.data){accessToken=rr.data.data.access_token||accessToken;refreshToken=rr.data.data.refresh_token||refreshToken;setAuth();r=await call("GET",path,undefined,{},true)}
+   }
+   results.push({path,status:r.res.status,ok:r.res.ok});
+  }catch(e){results.push({path,status:"NETWORK",ok:false,detail:e.message})}
+  const last=results[results.length-1],item=document.createElement("div");item.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px";
+  const name=document.createElement("span");name.textContent=path;const state=document.createElement("strong");state.textContent=last.status+" · "+(last.ok?"پاسخ موفق":"نیازمند بررسی");state.className=last.ok?"success":"error";item.append(name,state);$("suiteResults").append(item);
+ }
+ const passed=results.filter(x=>x.ok).length,failed=results.length-passed;
+ $("suiteSummary").textContent="پایان تست: "+results.length+" از "+safeGetRoutes.length+" بررسی شد · موفق: "+passed+" · نیازمند بررسی: "+failed+(stopSuite?" · متوقف‌شده":"");
+ $("suiteProgress").textContent="تست خودکار به پایان رسید.";
+ $("stopSafeSuite").disabled=true;$("runSafeSuite").disabled=false;
+};
+$("stopSafeSuite").onclick=()=>{stopSuite=true;$("suiteProgress").textContent="درخواست توقف ثبت شد؛ درخواست جاری تمام می‌شود."};
+$("clear").onclick=()=>{$("result").textContent="";$("resultMeta").innerHTML=""};$("filter").oninput=renderNav;renderNav();choose(all[0]);
+</script></body></html>
